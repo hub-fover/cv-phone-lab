@@ -1,12 +1,14 @@
-import { downloadCsv, loadPhoto, makePhotoInput } from './shared.js';
+import { downloadCsv, loadExamplePhoto, loadPhoto, makePhotoInput } from './shared.js?v=2';
 
 const pointLabels = ['参照杆底点', '参照杆影尖', '待测杆底点', '待测杆影尖'];
-const demoPoints = [
-  { x: 183, y: 184 },
-  { x: 383, y: 264 },
-  { x: 388, y: 368 },
-  { x: 728, y: 504 },
-];
+const example = {
+  url: new URL('./assets/objects-and-shadows.jpg', import.meta.url),
+  name: 'Objects and Shadows · 实拍照片',
+  labels: ['成人脚下', '成人影尖', '男孩脚下', '男孩影尖'],
+  points: [{ x: 329, y: 495 }, { x: 42, y: 500 }, { x: 687, y: 473 }, { x: 479, y: 482 }],
+  referenceHeight: 72 * 2.54,
+  targetHeight: 51 * 2.54,
+};
 const referenceColor = '#ffbd72';
 const targetColor = '#7ef3cb';
 const maximumAngle = 20;
@@ -62,56 +64,6 @@ export function measureShadowHeight({ points, referenceHeight, imageWidth, image
   return { ok: true, height, referenceLength, targetLength, angle, ratio };
 }
 
-function makeExample() {
-  const image = document.createElement('canvas');
-  image.width = 950;
-  image.height = 590;
-  const ctx = image.getContext('2d');
-  const ground = ctx.createLinearGradient(0, 0, image.width, image.height);
-  ground.addColorStop(0, '#e5e2ce');
-  ground.addColorStop(1, '#bcbba5');
-  ctx.fillStyle = ground;
-  ctx.fillRect(0, 0, image.width, image.height);
-
-  ctx.lineWidth = 1;
-  ctx.strokeStyle = '#9c9d8a';
-  ctx.beginPath();
-  for (let x = 50; x < image.width; x += 170) {
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, image.height);
-  }
-  for (let y = 68; y < image.height; y += 145) {
-    ctx.moveTo(0, y);
-    ctx.lineTo(image.width, y);
-  }
-  ctx.stroke();
-
-  for (const offset of [0, 2]) {
-    const [base, tip] = demoPoints.slice(offset, offset + 2);
-    const length = Math.hypot(tip.x - base.x, tip.y - base.y);
-    const offsetX = -(tip.y - base.y) / length * 8;
-    const offsetY = (tip.x - base.x) / length * 8;
-    ctx.fillStyle = 'rgba(34, 46, 47, 0.56)';
-    ctx.beginPath();
-    ctx.moveTo(base.x + offsetX, base.y + offsetY);
-    ctx.lineTo(tip.x + offsetX, tip.y + offsetY);
-    ctx.lineTo(tip.x - offsetX, tip.y - offsetY);
-    ctx.lineTo(base.x - offsetX, base.y - offsetY);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = offset === 0 ? '#a74f22' : '#176559';
-    ctx.beginPath();
-    ctx.arc(base.x, base.y, 11, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = '#fff9e5';
-    ctx.stroke();
-  }
-
-  return { image, width: image.width, height: image.height, name: '合成样例', dispose() {} };
-}
-
 export function mountShadow(root) {
   root.innerHTML = `
     <article class="experiment-panel">
@@ -121,15 +73,19 @@ export function mountShadow(root) {
       </header>
       <div class="split">
         <div class="stack shadow-controls">
-          <details>
-            <summary>怎么拍</summary>
-            <p>在阳光下把两根细杆竖在同一平地上，靠近放置并保持影子分开。手机尽量垂直俯拍，把杆与地面的接触点和完整影子都拍进去。用尺量参照杆的高度。</p>
+          <details class="experiment-guide">
+            <summary>手机拍摄步骤</summary>
+            <ol>
+              <li>在太阳下，把两支铅笔或两根细杆竖在同一块平地上。可用少量橡皮泥固定，保持两条影子分开。</li>
+              <li>用尺量参照杆从地面到顶端的高度。用手机后置主摄从上方尽量垂直拍摄，让两根杆的底点和完整影子进入同一张照片。</li>
+              <li>可直接点「手机拍照」，也可先用相机拍好，再从相册选图。点选底点时以杆接触地面的位置为准。</li>
+            </ol>
           </details>
           <div class="actions" data-photo-actions>
-            <button type="button" class="button button-primary" data-action="example">载入合成样例</button>
+            <button type="button" class="button button-secondary" data-action="example">查看实拍示例</button>
           </div>
           <div class="field-row">
-            <label class="field">参照杆高度（cm）<input data-value="reference" type="number" min="0" step="any" inputmode="decimal" placeholder="例如 10"></label>
+            <label class="field">参照高度（cm）<input data-value="reference" type="number" min="0" step="any" inputmode="decimal" placeholder="例如 10"></label>
             <label class="field">待测尺量值（cm，可选）<input data-value="truth" type="number" min="0" step="any" inputmode="decimal"></label>
           </div>
           <ol class="shadow-steps" aria-label="选点顺序">
@@ -152,9 +108,10 @@ export function mountShadow(root) {
             <p class="muted shadow-empty" data-empty>照片和选点会显示在这里。</p>
             <canvas class="shadow-canvas" data-photo-canvas tabindex="0" hidden aria-label="测高照片，触摸选点或用方向键移动十字准星，按回车选点"></canvas>
           </div>
+          <p class="muted asset-credit" data-example-credit hidden>教材原图由 Illustrative Mathematics 提供，网页做了裁切。<a href="https://im.kendallhunt.com/MS/teachers/3/2/13/index.html">题目与尺量数据</a> · <a href="https://cms-assets.illustrativemathematics.org/jMFCcfQXzV7HHnohx2rdPfsE">原始照片</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
           <section class="shadow-result" data-result hidden aria-label="测高结果" aria-live="polite">
             <div>
-              <span class="muted">待测杆估计高度</span>
+              <span class="muted">待测目标估计高度</span>
               <div class="shadow-metric"><output data-output="height"></output> <small>cm</small></div>
             </div>
             <div class="stack">
@@ -185,6 +142,7 @@ export function mountShadow(root) {
   let generation = 0;
   let cursor = null;
   let result = null;
+  const activeLabels = () => type === 'example' ? example.labels : pointLabels;
 
   viewport.style.overflow = 'auto';
   viewport.style.maxHeight = 'min(500px, 62vh)';
@@ -282,6 +240,7 @@ export function mountShadow(root) {
     truth.setAttribute('aria-invalid', String(hasTruth && !validTruth));
 
     for (const [index, step] of steps.entries()) {
+      step.textContent = `${index + 1}. ${activeLabels()[index]}`;
       step.dataset.complete = String(index < points.length);
       if (source && index === points.length) step.setAttribute('aria-current', 'step');
       else step.removeAttribute('aria-current');
@@ -296,7 +255,7 @@ export function mountShadow(root) {
     resultPanel.hidden = true;
     if (!source) return;
     if (points.length < 4) {
-      post(`请点选${pointLabels[points.length]}。`);
+      post(`请点选${activeLabels()[points.length]}。`);
       return;
     }
     const measurement = measureShadowHeight({
@@ -318,7 +277,8 @@ export function mountShadow(root) {
     const error = find('[data-output="error"]');
     error.hidden = !validTruth;
     if (validTruth) {
-      error.textContent = `尺量 ${formatNumber(groundTruth)} cm · 绝对误差 ${formatNumber(Math.abs(measurement.height - groundTruth))} cm`;
+      const truthLabel = type === 'example' ? '教材记录' : '尺量';
+      error.textContent = `${truthLabel} ${formatNumber(groundTruth)} cm · 绝对误差 ${formatNumber(Math.abs(measurement.height - groundTruth))} cm`;
     }
     resultPanel.hidden = false;
   }
@@ -343,6 +303,7 @@ export function mountShadow(root) {
     viewport.scrollTo(0, 0);
     find('[data-empty]').hidden = true;
     find('[data-image-name]').textContent = source.name;
+    find('[data-example-credit]').hidden = type !== 'example';
     layoutPhoto();
   }
 
@@ -365,7 +326,7 @@ export function mountShadow(root) {
   function addPoint(point) {
     if (!source || points.length >= 4) return;
     if (points.some((previous) => Math.hypot(point.x - previous.x, point.y - previous.y) < 1)) {
-      post(`这个位置已经选过，请重新点选${pointLabels[points.length]}。`, 'error');
+      post(`这个位置已经选过，请重新点选${activeLabels()[points.length]}。`, 'error');
       return;
     }
     points.push(point);
@@ -388,19 +349,29 @@ export function mountShadow(root) {
     update();
   }
 
-  find('[data-photo-actions]').append(
+  find('[data-photo-actions]').prepend(
+    makePhotoInput({ label: '手机拍照', camera: true, primary: true, onFile: openPhoto }),
     makePhotoInput({ onFile: openPhoto }),
-    makePhotoInput({ label: '拍照并导入', camera: true, onFile: openPhoto }),
   );
 
-  action('example').addEventListener('click', () => {
-    generation += 1;
-    setSource(makeExample(), 'example');
-    reference.value = 10;
-    truth.value = 17;
-    points = demoPoints.map((point) => ({ ...point }));
-    draw();
-    update();
+  action('example').addEventListener('click', async () => {
+    const request = ++generation;
+    post('正在读取实拍示例。');
+    try {
+      const photo = await loadExamplePhoto(example.url, example.name);
+      if (request !== generation) {
+        photo.dispose();
+        return;
+      }
+      setSource(photo, 'example');
+      reference.value = example.referenceHeight.toFixed(2);
+      truth.value = example.targetHeight.toFixed(2);
+      points = example.points.map((point) => ({ ...point }));
+      draw();
+      update();
+    } catch (error) {
+      if (request === generation) post(error.message, 'error');
+    }
   });
 
   function imagePoint(event) {

@@ -1,5 +1,5 @@
-import { mountDefocus } from './defocus.js';
-import { mountShadow } from './shadow.js';
+import { mountDefocus } from './defocus.js?v=2';
+import { mountShadow } from './shadow.js?v=2';
 
 const sections = {
   defocus: document.querySelector('#defocus'),

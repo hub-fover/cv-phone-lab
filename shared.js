@@ -18,24 +18,35 @@ export function loadPhoto(file) {
     };
     image.onerror = () => {
       URL.revokeObjectURL(url);
-      reject(new Error('浏览器读不了这张照片。请另存为 JPEG 或 PNG 后重试。'));
+      const heif = /image\/hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
+      const advice = heif
+        ? '请将照片另存为 JPEG 后重试。iPhone 也可在「设置 → 相机 → 格式」选择「兼容性最佳」后重拍。'
+        : '请另存为 JPEG 或 PNG 后重试。';
+      reject(new Error(`浏览器读不了这张照片。${advice}`));
     };
     image.src = url;
   });
 }
 
-export function makePhotoInput({ label = '从相册选图', camera = false, onFile }) {
+export async function loadExamplePhoto(url, name) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error('暂时无法读取实拍示例，请重试。');
+  const blob = await response.blob();
+  return loadPhoto(new File([blob], name, { type: blob.type }));
+}
+
+export function makePhotoInput({ label = '从相册选图', camera = false, primary = false, onFile }) {
   const wrapper = document.createElement('span');
   wrapper.className = 'photo-input';
   const input = document.createElement('input');
   input.type = 'file';
-  input.accept = 'image/*,.heic,.heif';
+  input.accept = camera ? 'image/*' : 'image/*,.heic,.heif';
   input.hidden = true;
   if (camera) input.setAttribute('capture', 'environment');
 
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'button button-secondary';
+  button.className = primary ? 'button button-primary' : 'button button-secondary';
   button.textContent = label;
   button.addEventListener('click', () => input.click());
   input.addEventListener('change', () => {

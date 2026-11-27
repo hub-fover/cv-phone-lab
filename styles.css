@@ -70,6 +70,11 @@ small { font-size: .875rem; }
 .experiment-tab small { margin-top: .12rem; color: var(--muted); }
 .experiment-tab[aria-current='page'] { border-color: #398b75; box-shadow: inset 0 -3px #24a886, 0 3px 9px #153b4210; }
 .experiment-tab:hover { border-color: #398b75; }
+.phone-help { background: #e8f4f0; border: 1px solid #c9ded8; border-radius: 11px; margin-bottom: .85rem; }
+.phone-help > summary { padding: .65rem .9rem; min-height: 44px; cursor: pointer; color: #145c50; font-weight: 700; }
+.phone-help-content { padding: 0 .9rem .9rem; display: grid; gap: .5rem; color: var(--muted); }
+.phone-help-content strong { color: var(--ink); }
+.phone-help-content a { white-space: nowrap; }
 .tab-icon { display: inline-grid; place-items: center; flex: 0 0 37px; height: 37px; border-radius: 9px; background: var(--accent-light); color: var(--accent); }
 .tab-icon-focus::before { content: ''; width: 18px; height: 14px; border: 1.5px solid; border-radius: 3px; background: linear-gradient(90deg, transparent 40%, #259378 85%); }
 .tab-icon-shadow::before { content: ''; width: 18px; height: 15px; border-left: 2px solid; border-bottom: 2px solid; background: linear-gradient(140deg, transparent 45%, currentColor 47% 54%, transparent 56%); }
@@ -95,6 +100,7 @@ small { font-size: .875rem; }
 .split > * { min-width: 0; }
 .muted { color: var(--muted); }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; min-width: 0; }
+.photo-input { display: inline-flex; max-width: 100%; }
 .field { display: grid; gap: .35rem; min-width: 0; color: var(--ink); }
 .field input:not([type='file']), input[type='number'], input[type='text'], select {
   border: 1px solid #aabec1;
@@ -122,6 +128,7 @@ small { font-size: .875rem; }
   text-align: center;
   text-decoration: none;
   cursor: pointer;
+  touch-action: manipulation;
 }
 .button:hover { background: #edf7f4; }
 .button-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -182,4 +189,7 @@ small { font-size: .875rem; }
   .tab-icon-focus::before, .tab-icon-shadow::before { width: 13px; height: 12px; }
   .experiment-tab small { font-size: .75rem; }
   .experiment-panel { padding: .88rem; border-radius: 13px; }
+}
+@media (max-width: 350px) {
+  .field-row { grid-template-columns: minmax(0, 1fr); }
 }

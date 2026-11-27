@@ -1,4 +1,5 @@
-import { downloadCsv, loadPhoto, makePhotoInput } from './shared.js';
+import { downloadCsv, loadExamplePhoto, loadPhoto, makePhotoInput } from './shared.js?v=2';
+import { defocusExample } from './assets/defocus-example.js';
 
 const MIN_WIDTH_SEPARATION = 0.35;
 
@@ -129,30 +130,6 @@ function makePreview(photo, file) {
   return { file, image, name: photo.name, width: photo.width, height: photo.height };
 }
 
-function syntheticPhoto(distance) {
-  const image = document.createElement('canvas');
-  image.width = 320;
-  image.height = 160;
-  const context = image.getContext('2d');
-  const pixels = context.createImageData(image.width, image.height);
-  const edgeWidth = 46 - 1200 / distance;
-  const scale = edgeWidth / (2 * Math.log(9));
-
-  for (let y = 0; y < image.height; y++) {
-    const middle = 155 + y * 0.065;
-    for (let x = 0; x < image.width; x++) {
-      const value = 39 + 180 / (1 + Math.exp((middle - x) / scale));
-      const i = (y * image.width + x) * 4;
-      pixels.data[i] = value;
-      pixels.data[i + 1] = value;
-      pixels.data[i + 2] = value;
-      pixels.data[i + 3] = 255;
-    }
-  }
-  context.putImageData(pixels, 0, 0);
-  return { image, width: image.width, height: image.height, name: `合成边缘-${distance}cm` };
-}
-
 function drawCalibration(canvas, samples, estimate) {
   const context = canvas.getContext('2d');
   const width = 360;
@@ -233,18 +210,21 @@ export function mountDefocus(root) {
           <p>测量黑白边缘的过渡宽度，用已知距离的照片标定。</p>
         </div>
         <div class="actions">
-          <button type="button" class="button button-secondary" data-action="demo">载入合成样例</button>
+          <button type="button" class="button button-primary" data-action="own">用自己的手机做</button>
+          <button type="button" class="button button-secondary" data-action="demo">查看实拍示例</button>
           <button type="button" class="button button-secondary" data-action="reset">重置实验</button>
         </div>
       </header>
-      <details class="experiment-guide">
-        <summary>怎样拍摄</summary>
+      <details class="experiment-guide" data-capture-guide>
+        <summary>手机拍摄步骤</summary>
         <ol>
-          <li>固定手机和后置主摄，用原生相机对近处参考卡锁定对焦。建议同时锁定曝光，关闭人像虚化。</li>
-          <li>把带竖直黑白边缘的卡片放在焦平面后方，保持相同的光线和对焦，依次移动卡片并用尺记录它到手机的距离。</li>
-          <li>导入原图，每次框住一条近似竖直的边缘。两侧各留一块黑色和白色区域。</li>
+          <li>把一块黑纸贴在白纸上，做出笔直的黑白边。用支架或书固定手机，在光线充足处打开原生相机的普通拍照模式，使用后置 1× 主摄。</li>
+          <li>对近处参考物锁焦。iPhone 可长按画面直至显示「自动曝光/自动对焦锁定」。Android 可用相机的对焦锁定或专业模式的手动对焦，具体名称因机型而异。</li>
+          <li>保持机位和焦点，把同一张边缘卡依次竖放在焦点后面。拍三张已知距离的标定照片和一张待测照片。可以先试 30、40、60 cm，待测卡放在标定范围内。先检查最近和最远的边缘是否有可见的清晰度差异。</li>
+          <li>拍完回到网页，按记录的距离从相册导入原图。每张图点两个对角框住同一条黑白边，两侧都留出纯色区域。</li>
         </ol>
       </details>
+      <p class="muted asset-credit" data-example-credit hidden>示例在 mDFF 的一帧手机实拍图上选取四处边缘，距离来自配准的深度数据。用自己的手机做实验时，同一条边缘在不同距离各拍一张。<a href="${defocusExample.source}">原始数据与拍摄说明</a> · <a href="${defocusExample.licenseUrl}">${defocusExample.license}</a></p>
       <div class="split">
         <div class="stack">
           <h3>标定照片</h3>
@@ -255,7 +235,7 @@ export function mountDefocus(root) {
         </div>
         <section class="stack result-panel" aria-label="离焦测深结果">
           <h3>测量结果</h3>
-          <p class="notice" data-result role="status">先导入三张已知距离的照片和一张待测照片，或载入合成样例。</p>
+          <p class="notice" data-result role="status">先导入三张已知距离的照片和一张待测照片，或查看实拍示例。</p>
           <div data-chart hidden>
             <canvas width="720" height="368" style="display:block;width:100%;height:auto" role="img"></canvas>
             <p class="muted" data-legend>绿色圆点表示标定照片。</p>
@@ -276,11 +256,15 @@ export function mountDefocus(root) {
   const resetButton = root.querySelector('[data-action="reset"]');
   const addButton = root.querySelector('[data-action="add"]');
   const exportButton = root.querySelector('[data-action="export"]');
+  const captureGuide = root.querySelector('[data-capture-guide]');
+  const demoButton = root.querySelector('[data-action="demo"]');
+  const exampleCredit = root.querySelector('[data-example-credit]');
   let calibration = [newSample(), newSample(), newSample()];
   let query = newSample();
   let active = null;
   let estimate = null;
   let mode = '实拍';
+  let exampleRequest = 0;
 
   function updateResult(showIncomplete = false) {
     chart.hidden = true;
@@ -306,7 +290,7 @@ export function mountDefocus(root) {
         estimate = { distance, width: query.measurement.width, error: hasTruth ? Math.abs(distance - truth) : null };
         let errorText = hasTruth ? `，绝对误差 ${estimate.error.toFixed(2)} cm` : '';
         if (!hasTruth && query.distance !== '') errorText = '。尺量真值需填写正数';
-        const prefix = mode === '合成' ? '合成样例 · ' : '';
+        const prefix = mode === '公开实拍示例' ? '公开实拍示例 · ' : '';
         resultText.textContent = `${prefix}估计距离 ${distance.toFixed(2)} cm${errorText}。`;
         exportButton.disabled = false;
       }
@@ -418,6 +402,16 @@ export function mountDefocus(root) {
       }
     }
 
+    if (mode === '公开实拍示例') {
+      hint.textContent = '绿色框标出用于计算的边缘区域。';
+      canvas.removeAttribute('tabindex');
+      canvas.setAttribute('aria-label', '实拍照片及预先标注的测量区域');
+      canvas.style.cursor = 'default';
+      editor.querySelector('button').hidden = true;
+      paint();
+      return;
+    }
+
     canvas.addEventListener('click', (event) => {
       const rect = canvas.getBoundingClientRect();
       pick(pointAt((event.clientX - rect.left) * photo.width / rect.width, (event.clientY - rect.top) * photo.height / rect.height));
@@ -455,11 +449,14 @@ export function mountDefocus(root) {
 
   function renderSample(sample, index) {
     const isQuery = index === undefined;
+    const distanceLabel = mode === '公开实拍示例'
+      ? (isQuery ? '数据集待测深度（cm）' : `数据集标定深度 ${index + 1}（cm）`)
+      : (isQuery ? '尺量真值（cm，可选）' : `标定距离 ${index + 1}（cm）`);
     const card = document.createElement('div');
     card.className = 'sample-card stack';
     card.innerHTML = `
       <div class="actions sample-inputs">
-        <label class="field"><span>${isQuery ? '尺量真值（cm，可选）' : `标定距离 ${index + 1}（cm）`}</span><input type="number" min="0.01" step="any" inputmode="decimal" placeholder="例如 30"></label>
+        <label class="field"><span>${distanceLabel}</span><input type="number" min="0.01" step="any" inputmode="decimal" placeholder="例如 30"></label>
         <div class="actions" data-file></div>
       </div>
       <p class="muted" style="overflow-wrap:anywhere" data-filename hidden></p>
@@ -473,7 +470,7 @@ export function mountDefocus(root) {
     const selectButton = document.createElement('button');
     selectButton.className = 'button button-secondary';
     selectButton.type = 'button';
-    selectButton.textContent = '框选边缘';
+    selectButton.textContent = mode === '实拍' ? '框选边缘' : '查看边缘标注';
     selectButton.hidden = !sample.photo;
 
     function refreshStatus() {
@@ -535,6 +532,7 @@ export function mountDefocus(root) {
       fileActions.append(removeButton);
     }
     distanceInput.value = sample.distance;
+    distanceInput.readOnly = mode !== '实拍';
     distanceInput.addEventListener('input', () => {
       sample.distance = distanceInput.value;
       updateResult();
@@ -553,33 +551,61 @@ export function mountDefocus(root) {
     querySlot.replaceChildren(renderSample(query));
   }
 
-  function reset(demo) {
-    for (const sample of [...calibration, query]) {
-      sample.pending = false;
-    }
-    mode = demo ? '合成' : '实拍';
-    resetButton.textContent = demo ? '开始实拍' : '重置实验';
-    addButton.hidden = demo;
-    active = null;
-    if (demo) {
-      const demoSample = (distance) => {
-        const photo = syntheticPhoto(distance);
-        const region = { x: 62, y: 35, width: 194, height: 90 };
-        return { ...newSample(), distance: String(distance), photo, region, measurement: measureRegion(photo, region) };
-      };
-      calibration = [30, 40, 60].map(demoSample);
-      query = demoSample(50);
-      active = query;
-    } else {
-      calibration = [newSample(), newSample(), newSample()];
-      query = newSample();
-    }
+  function replaceSession(nextCalibration, nextQuery, isExample = false) {
+    for (const sample of [...calibration, query]) sample.pending = false;
+    mode = isExample ? '公开实拍示例' : '实拍';
+    resetButton.hidden = isExample;
+    addButton.hidden = isExample;
+    exampleCredit.hidden = !isExample;
+    calibration = nextCalibration;
+    query = nextQuery;
+    active = isExample ? query : null;
     renderSamples();
     updateResult();
   }
 
-  root.querySelector('[data-action="demo"]').addEventListener('click', () => reset(true));
-  resetButton.addEventListener('click', () => reset(false));
+  function reset() {
+    exampleRequest += 1;
+    demoButton.disabled = false;
+    replaceSession([newSample(), newSample(), newSample()], newSample());
+  }
+
+  demoButton.addEventListener('click', async () => {
+    const request = ++exampleRequest;
+    demoButton.disabled = true;
+    resultText.textContent = '正在读取实拍示例…';
+    try {
+      const photo = await loadExamplePhoto(defocusExample.url, defocusExample.name);
+      try {
+        if (request !== exampleRequest) return;
+        const preview = makePreview(photo);
+        const samples = defocusExample.samples.map(({ distance, region }, index) => ({
+          ...newSample(), distance: String(distance), region,
+          photo: { ...preview, name: `${photo.name} · 区域 ${index + 1}` },
+          measurement: measureRegion(photo, region),
+        }));
+        replaceSession(samples.slice(0, -1), samples.at(-1), true);
+      } finally {
+        photo.dispose();
+      }
+    } catch (error) {
+      if (request === exampleRequest) resultText.textContent = error.message;
+    } finally {
+      if (request === exampleRequest) demoButton.disabled = false;
+    }
+  });
+  root.querySelector('[data-action="own"]').addEventListener('click', () => {
+    if (mode !== '实拍') reset();
+    else if (demoButton.disabled) {
+      exampleRequest += 1;
+      demoButton.disabled = false;
+      updateResult();
+    }
+    captureGuide.open = true;
+    captureGuide.querySelector('summary').focus({ preventScroll: true });
+    captureGuide.scrollIntoView({ block: 'nearest' });
+  });
+  resetButton.addEventListener('click', reset);
   addButton.addEventListener('click', () => {
     calibration.push(newSample());
     renderSamples();
@@ -594,7 +620,7 @@ export function mountDefocus(root) {
     ];
     const rows = calibration.filter((sample) => sample.measurement).map((sample) => makeRow(sample, '标定'));
     downloadCsv('离焦测深.csv', [
-      ['数据来源', '照片角色', '文件名', '尺量距离（cm）', '过渡宽度（px）', '有效扫描线', '估计距离（cm）', '绝对误差（cm）'],
+      ['数据来源', '照片角色', '文件名', '参考距离（cm）', '过渡宽度（px）', '有效扫描线', '估计距离（cm）', '绝对误差（cm）'],
       ...rows,
       makeRow(query, '待测', estimate.distance.toFixed(4), estimate.error?.toFixed(4) ?? ''),
     ]);
