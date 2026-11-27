@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c2130">
+  <meta name="description" content="用手机照片完成离焦测深和投影阴影测高。">
+  <title>手机计算机视觉实验</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="frame masthead-inner">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span>计算机视觉实验</div>
+      <div class="privacy-label"><span class="privacy-dot" aria-hidden="true"></span>照片仅在本机处理</div>
+    </div>
+  </header>
+
+  <div class="hero">
+    <div class="frame hero-inner">
+      <div>
+        <h1>用手机测距离和高度</h1>
+        <p>选择实验，先试一组样例，再用自己的照片测量。</p>
+      </div>
+      <canvas class="hero-figure" id="hero-figure" width="716" height="272" aria-hidden="true"></canvas>
+    </div>
+  </div>
+
+  <main class="frame main-frame">
+    <nav class="experiment-nav" aria-label="选择实验">
+      <a class="experiment-tab" href="#defocus" aria-current="page">
+        <span class="tab-icon tab-icon-focus" aria-hidden="true"></span>
+        <span><strong>离焦测深</strong><small>用边缘模糊估计距离</small></span>
+      </a>
+      <a class="experiment-tab" href="#shadow">
+        <span class="tab-icon tab-icon-shadow" aria-hidden="true"></span>
+        <span><strong>投影阴影测高</strong><small>用两条影长估计高度</small></span>
+      </a>
+    </nav>
+
+    <section id="defocus" aria-label="离焦测深"></section>
+    <section id="shadow" aria-label="投影阴影测高" hidden></section>
+    <noscript><p class="notice">请启用 JavaScript 运行实验。照片由当前浏览器处理。</p></noscript>
+  </main>
+
+  <footer class="frame footer">
+    <p>刷新页面会清空本次实验数据，测量完成后可以下载结果。</p>
+    <a href="https://github.com/hub-fover/cv-phone-lab">查看源码</a>
+  </footer>
+</body>
+</html>
