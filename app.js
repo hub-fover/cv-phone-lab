@@ -1,13 +1,16 @@
-import { mountDefocus } from './defocus.js?v=2';
-import { mountShadow } from './shadow.js?v=2';
+import { mountDefocus } from './defocus.js?v=3';
+import { mountPhotometric } from './photometric.js?v=3';
+import { mountStructured } from './structured.js?v=3';
 
 const sections = {
   defocus: document.querySelector('#defocus'),
-  shadow: document.querySelector('#shadow'),
+  photometric: document.querySelector('#photometric'),
+  structured: document.querySelector('#structured'),
 };
 
 mountDefocus(sections.defocus);
-mountShadow(sections.shadow);
+mountPhotometric(sections.photometric);
+mountStructured(sections.structured);
 
 function drawSchematic(experiment) {
   const canvas = document.querySelector('#hero-figure');
@@ -47,15 +50,42 @@ function drawSchematic(experiment) {
   const guide = '#819fa9';
   const bright = '#78efc8';
 
-  if (experiment === 'shadow') {
-    line([[28, 108], [338, 108]], guide);
-    line([[85, 108], [85, 66]], '#f4fbff', 3);
-    line([[198, 108], [198, 42]], '#f4fbff', 3);
-    line([[46, 41], [147, 108]], guide, 1, [4, 4]);
-    line([[150, 10], [298, 108]], guide, 1, [4, 4]);
-    line([[85, 108], [147, 108]], bright, 3);
-    line([[198, 108], [298, 108]], bright, 3);
-    for (const x of [85, 147, 198, 298]) point(x, 108);
+  if (experiment === 'photometric') {
+    const shading = context.createRadialGradient(157, 55, 4, 179, 75, 48);
+    shading.addColorStop(0, '#a8f4d7');
+    shading.addColorStop(.5, '#3f937e');
+    shading.addColorStop(1, '#183944');
+    context.beginPath();
+    context.arc(179, 75, 44, 0, Math.PI * 2);
+    context.fillStyle = shading;
+    context.fill();
+    context.strokeStyle = guide;
+    context.stroke();
+
+    const lights = [[53, 44, 140, 56], [179, 8, 179, 31], [303, 44, 218, 56]];
+    for (const [x, y, endX, endY] of lights) {
+      line([[x, y], [endX, endY]], guide, 1, [4, 4]);
+      point(x, y);
+    }
+    line([[157, 55], [131, 29], [135, 42]], bright, 1.6);
+    line([[131, 29], [144, 34]], bright, 1.6);
+    point(157, 55);
+    return;
+  }
+
+  if (experiment === 'structured') {
+    line([[35, 43], [64, 43], [64, 71], [35, 71], [35, 43]], '#f4fbff', 1.4);
+    line([[43, 49], [43, 65]], bright);
+    line([[50, 49], [50, 65]], bright);
+    line([[57, 49], [57, 65]], bright);
+    line([[64, 45], [189, 28]], guide, 1, [4, 4]);
+    line([[64, 69], [189, 113]], guide, 1, [4, 4]);
+    line([[159, 109], [191, 113], [305, 100]], guide);
+    for (let row = 0; row < 6; row++) {
+      const y = 30 + row * 15;
+      line([[189, y + 3], [221, y - 4], [244, y - 15], [269, y - 15], [290, y - 4], [305, y - 7]], bright, 1.6);
+    }
+    line([[189, 33], [189, 113]], guide, 1, [3, 4]);
     return;
   }
 
@@ -79,7 +109,9 @@ function drawSchematic(experiment) {
 }
 
 function showExperiment() {
-  const selected = location.hash === '#shadow' ? 'shadow' : 'defocus';
+  if (location.hash === '#shadow') history.replaceState(null, '', '#structured');
+  const requested = location.hash.slice(1);
+  const selected = Object.hasOwn(sections, requested) ? requested : 'defocus';
   for (const [name, section] of Object.entries(sections)) {
     section.hidden = name !== selected;
   }

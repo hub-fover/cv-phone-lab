@@ -1,0 +1,103 @@
+{
+  "title": "Data set for static imaging of monkey head using top-down illumination photometric stereo setup",
+  "creator": "Emma Le Francois",
+  "year": 2019,
+  "publisher": "University of Strathclyde",
+  "source": "https://doi.org/10.15129/2c5ccc68-7c83-4913-bddd-e9d1585863da",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "paper": "https://doi.org/10.1364/OE.408658",
+  "lightingGeometry": "https://stax.strath.ac.uk/downloads/jm214p77k?locale=en",
+  "sourceDimensions": [
+    1280,
+    720
+  ],
+  "dimensions": [
+    512,
+    384
+  ],
+  "cropBox": [
+    262,
+    44,
+    838,
+    476
+  ],
+  "coordinateSystem": "+x image right; +y image up; +z toward camera",
+  "processing": "Luminance conversion, shared crop and box resize of 8-bit demodulated intensity codes, with no gamma correction or per-image rescaling.",
+  "frames": [
+    {
+      "file": "led1.png",
+      "source": "https://pure.strath.ac.uk/ws/portalfiles/portal/91668466/Input_Image_LED1.png",
+      "sourceSha256": "b5518debea44b2fc80099e16950ca0520a29a2d0f478c7bf4da97074f2cfc28c",
+      "positionCm": [
+        -27,
+        42,
+        10
+      ],
+      "direction": [
+        -0.53022781,
+        0.82479882,
+        0.19638067
+      ],
+      "relativeIntensity": 1.0
+    },
+    {
+      "file": "led2.png",
+      "source": "https://pure.strath.ac.uk/ws/portalfiles/portal/91668468/Input_Image_LED2.png",
+      "sourceSha256": "3de3784556f1646f68e8214101bae85e73a1b4dd2415e8c725330328ce015b02",
+      "positionCm": [
+        -14,
+        42,
+        35
+      ],
+      "direction": [
+        -0.24806947,
+        0.74420841,
+        0.62017367
+      ],
+      "relativeIntensity": 0.64006912
+    },
+    {
+      "file": "led3.png",
+      "source": "https://pure.strath.ac.uk/ws/portalfiles/portal/91668470/Input_Image_LED3.png",
+      "sourceSha256": "04d217e941eb907beae436cea242cfc0c921778e91b8b65335f2b248e37b52d8",
+      "positionCm": [
+        14,
+        42,
+        35
+      ],
+      "direction": [
+        0.24806947,
+        0.74420841,
+        0.62017367
+      ],
+      "relativeIntensity": 0.64006912
+    },
+    {
+      "file": "led4.png",
+      "source": "https://pure.strath.ac.uk/ws/portalfiles/portal/91668472/Input_Image_LED4.png",
+      "sourceSha256": "37dad1c7f9ad0f24a4c9c99f1dab6655e15029f10aeab53da215e0a583a66a10",
+      "positionCm": [
+        27,
+        42,
+        10
+      ],
+      "direction": [
+        0.53022781,
+        0.82479882,
+        0.19638067
+      ],
+      "relativeIntensity": 1.0
+    }
+  ],
+  "mask": {
+    "file": "mask.png",
+    "processing": "Derived from the largest connected component after thresholding the brightest capture at each pixel and applying a 5 by 5 morphological closing."
+  },
+  "reference": {
+    "file": "reference-normals.png",
+    "source": "https://pure.strath.ac.uk/ws/portalfiles/portal/91668478/surface_normals.hdf5",
+    "sourceSha256": "8aba7d76d9cd526b9ab322822444cea127324b5b7bc4d7988eb5d6af5f201e08",
+    "processing": "Author-estimated normals, cropped, box resized and normalized. Standard RGB normal encoding with foreground alpha. Not independent ground truth."
+  }
+}

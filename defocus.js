@@ -1,5 +1,6 @@
-import { downloadCsv, loadExamplePhoto, loadPhoto, makePhotoInput } from './shared.js?v=2';
-import { defocusExample } from './assets/defocus-example.js';
+import { downloadCsv, loadExamplePhoto, loadPhoto, makePhotoInput } from './shared.js?v=3';
+import { defocusExample } from './assets/defocus-example.js?v=3';
+import { mountFocusBaseline } from './defocus-baseline.js?v=3';
 
 const MIN_WIDTH_SEPARATION = 0.35;
 
@@ -207,14 +208,14 @@ export function mountDefocus(root) {
       <header class="module-heading">
         <div>
           <h2>离焦测深</h2>
-          <p>测量黑白边缘的过渡宽度，用已知距离的照片标定。</p>
+          <p>运行实拍焦栈观察清晰位置如何变化，或用手机拍摄并用边缘模糊量测距离。</p>
         </div>
         <div class="actions">
-          <button type="button" class="button button-primary" data-action="own">用自己的手机做</button>
-          <button type="button" class="button button-secondary" data-action="demo">查看实拍示例</button>
-          <button type="button" class="button button-secondary" data-action="reset">重置实验</button>
+          <button type="button" class="button button-primary" data-action="focus-stack" aria-controls="focus-stack" aria-expanded="false">运行实拍焦栈</button>
+          <button type="button" class="button button-secondary" data-action="own">用自己的手机做</button>
         </div>
       </header>
+      <section class="stack focus-stack" id="focus-stack" aria-labelledby="focus-stack-heading" hidden></section>
       <details class="experiment-guide" data-capture-guide>
         <summary>手机拍摄步骤</summary>
         <ol>
@@ -228,6 +229,10 @@ export function mountDefocus(root) {
       <div class="split">
         <div class="stack">
           <h3>标定照片</h3>
+          <div class="actions">
+            <button type="button" class="button button-secondary" data-action="demo">查看实拍示例</button>
+            <button type="button" class="button button-secondary" data-action="reset">重置标定</button>
+          </div>
           <div class="stack" data-calibration></div>
           <div class="actions"><button type="button" class="button button-secondary" data-action="add">添加标定照片</button></div>
           <h3>待测照片</h3>
@@ -259,6 +264,9 @@ export function mountDefocus(root) {
   const captureGuide = root.querySelector('[data-capture-guide]');
   const demoButton = root.querySelector('[data-action="demo"]');
   const exampleCredit = root.querySelector('[data-example-credit]');
+  const focusStack = root.querySelector('#focus-stack');
+  const focusStackButton = root.querySelector('[data-action="focus-stack"]');
+  mountFocusBaseline(focusStack, focusStackButton);
   let calibration = [newSample(), newSample(), newSample()];
   let query = newSample();
   let active = null;
@@ -595,6 +603,8 @@ export function mountDefocus(root) {
     }
   });
   root.querySelector('[data-action="own"]').addEventListener('click', () => {
+    focusStack.hidden = true;
+    focusStackButton.setAttribute('aria-expanded', 'false');
     if (mode !== '实拍') reset();
     else if (demoButton.disabled) {
       exampleRequest += 1;

@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0c2130">
-  <meta name="description" content="用手机照片完成离焦测深和投影阴影测高。">
+  <meta name="description" content="用手机做离焦测深、光度立体和结构光三维重建实验。">
   <title>手机计算机视觉实验</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./styles.css?v=2">
-  <script type="module" src="./app.js?v=2"></script>
+  <link rel="stylesheet" href="./styles.css?v=3">
+  <script type="module" src="./app.js?v=3"></script>
 </head>
 <body>
   <header class="masthead">
@@ -21,8 +21,8 @@
   <div class="hero">
     <div class="frame hero-inner">
       <div>
-        <h1>用手机测距离和高度</h1>
-        <p>用自己的手机拍照，在网页上标记并测量，完成后下载结果。</p>
+        <h1>用手机做三维视觉实验</h1>
+        <p>观察离焦、光照和投影条纹，从照片估计距离、表面方向和三维形状。</p>
       </div>
       <canvas class="hero-figure" id="hero-figure" width="716" height="272" aria-hidden="true"></canvas>
     </div>
@@ -34,9 +34,13 @@
         <span class="tab-icon tab-icon-focus" aria-hidden="true"></span>
         <span><strong>离焦测深</strong><small>锁焦拍摄，相册导入</small></span>
       </a>
-      <a class="experiment-tab" href="#shadow">
-        <span class="tab-icon tab-icon-shadow" aria-hidden="true"></span>
-        <span><strong>投影阴影测高</strong><small>现场拍照或相册导入</small></span>
+      <a class="experiment-tab" href="#photometric">
+        <span class="tab-icon tab-icon-light" aria-hidden="true"></span>
+        <span><strong>光度立体</strong><small>换灯光方向，恢复表面法线</small></span>
+      </a>
+      <a class="experiment-tab" href="#structured">
+        <span class="tab-icon tab-icon-pattern" aria-hidden="true"></span>
+        <span><strong>结构光<wbr>三维重建</strong><small>读取投影图案，估计形状</small></span>
       </a>
     </nav>
 
@@ -44,18 +48,20 @@
       <summary>用自己的手机拍摄与导入</summary>
       <div class="phone-help-content">
         <p><strong>离焦测深</strong>　先用系统相机拍完整组，再从相册逐张导入原图。iPhone 可长按近处参考卡直到出现「自动曝光/自动对焦锁定」。安卓相机有「专业」模式时，可用手动对焦并保持焦点设置。<a href="https://support.apple.com/zh-cn/guide/iphone/iph3dc593597/ios" target="_blank" rel="noopener noreferrer">iPhone 相机锁焦说明</a></p>
-        <p><strong>投影阴影测高</strong>　在网页内点「手机拍照」，也可以用系统相机拍好后从相册选图。</p>
+        <p><strong>光度立体</strong>　固定手机与物体，用同一盏灯从不同方向拍摄。锁定焦点和曝光，分别导入各个方向的原图。</p>
+        <p><strong>结构光三维重建</strong>　先载入实拍示例。自己采集时，固定手机和投影设备，按实验页的顺序播放图案并拍照。</p>
         <p>扫码页面无法调出相机或相册时，用 Safari、Chrome 或手机自带浏览器打开同一网址。</p>
       </div>
     </details>
 
     <section id="defocus" aria-label="离焦测深"></section>
-    <section id="shadow" aria-label="投影阴影测高" hidden></section>
+    <section id="photometric" aria-label="光度立体" hidden></section>
+    <section id="structured" aria-label="结构光三维重建" hidden></section>
     <noscript><p class="notice">请启用 JavaScript 运行实验。照片由当前浏览器处理。</p></noscript>
   </main>
 
   <footer class="frame footer">
-    <p>刷新页面会清空本次实验数据，测量完成后可以下载结果。</p>
+    <p>刷新页面会清空本次实验数据，请在完成后保存结果。</p>
     <a href="https://github.com/hub-fover/cv-phone-lab">查看源码</a>
   </footer>
 </body>
